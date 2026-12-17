@@ -118,10 +118,12 @@ class App(ctk.CTk):
             self.v_lines.set(str(max(1, int(lines_val))))
         except Exception:
             pass
+        self.v_flip_pages.set(bool(data.get("flip_pages", True)))
         if "start_right" in data:
             self.v_start_right.set(bool(data["start_right"]))
         else:
             self.v_start_right.set(bool(data.get("flip", False)))
+        self._sync_flip_visibility()
         if isinstance(data.get("port"), str) and data["port"]:
             self._port = data["port"]
         try:
@@ -149,6 +151,7 @@ class App(ctk.CTk):
             "font_pct": self.v_font_pct.get(),
             "speed_pct": self.v_speed_pct.get(),
             "jitter_pct": self.v_jitter_pct.get(),
+            "flip_pages": bool(self.v_flip_pages.get()),
             "start_right": bool(self.v_start_right.get()),
             "port": self._port,
         }
@@ -238,16 +241,27 @@ class App(ctk.CTk):
             jitter_row, textvariable=self.v_jitter_text, width=36, font=self._font,
             text_color=self._c_fg, anchor="w",
         ).pack(side=tk.LEFT, padx=(4, 0))
-        self.v_start_right = tk.BooleanVar(value=False)
-        ctk.CTkCheckBox(
-            jitter_row, text="从右页开始", variable=self.v_start_right,
-            command=self._on_start_right_changed, font=self._font, checkbox_width=18,
-            checkbox_height=18, corner_radius=5, border_width=2,
-        ).pack(side=tk.LEFT, padx=(4, 0))
         self._update_jitter_text()
 
+        flip_row = ctk.CTkFrame(layout_frame, fg_color="transparent")
+        flip_row.grid(row=4, column=0, columnspan=4, sticky=tk.EW, pady=(4, 0))
+        self.v_flip_pages = tk.BooleanVar(value=True)
+        self.chk_flip_pages = ctk.CTkCheckBox(
+            flip_row, text="左右翻转", variable=self.v_flip_pages,
+            command=self._on_flip_changed, font=self._font, checkbox_width=18,
+            checkbox_height=18, corner_radius=5, border_width=2,
+        )
+        self.chk_flip_pages.pack(side=tk.LEFT)
+        self.v_start_right = tk.BooleanVar(value=False)
+        self.chk_start_right = ctk.CTkCheckBox(
+            flip_row, text="从右页开始", variable=self.v_start_right,
+            command=self._on_start_right_changed, font=self._font, checkbox_width=18,
+            checkbox_height=18, corner_radius=5, border_width=2,
+        )
+        self.chk_start_right.pack(side=tk.LEFT, padx=(8, 0))
+
         btn_row = ctk.CTkFrame(layout_frame, fg_color="transparent")
-        btn_row.grid(row=4, column=0, columnspan=4, sticky=tk.W, pady=(8, 0))
+        btn_row.grid(row=5, column=0, columnspan=4, sticky=tk.W, pady=(8, 0))
         ctk.CTkButton(
             btn_row, text="预览刷新", command=self.refresh_preview, width=96, height=32,
             corner_radius=6, font=self._font, fg_color="#e8ebf0", hover_color="#d7dbe2",
@@ -560,12 +574,29 @@ class App(ctk.CTk):
             self.after_cancel(self._refresh_job)
         self._refresh_job = self.after(500, self.refresh_preview)
 
+    def _flip_enabled(self):
+        return bool(self.v_flip_pages.get())
+
+    def _start_right_enabled(self):
+        return self._flip_enabled() and bool(self.v_start_right.get())
+
+    def _sync_flip_visibility(self):
+        if self._flip_enabled():
+            if not self.chk_start_right.winfo_manager():
+                self.chk_start_right.pack(side=tk.LEFT, padx=(8, 0))
+        else:
+            if self.chk_start_right.winfo_manager():
+                self.chk_start_right.pack_forget()
+
     def _physical_page_count(self):
-        return len(self._pages) + (1 if self.v_start_right.get() else 0)
+        return len(self._pages) + (1 if self._start_right_enabled() else 0)
 
     def _physical_page(self, phys_index):
-        """物理页（0 基）：奇数页正放（左页），偶数页倒放（右页）；从右页开始时第 1 页留空。"""
-        offset = 1 if self.v_start_right.get() else 0
+        """物理页（0 基）：奇数页正放（左页），偶数页倒放（右页）；从右页开始时第 1 页留空。
+
+        未勾选“左右翻转”时所有页都正放，不插入空白页。
+        """
+        offset = 1 if self._start_right_enabled() else 0
         ci = phys_index - offset
         if 0 <= ci < len(self._pages):
             return self._pages[ci]
@@ -579,7 +610,12 @@ class App(ctk.CTk):
         return max(0.0, min(1.0, (before + self._phys_weights[idx] * page_frac) / self._total_minutes))
 
     def _on_start_right_changed(self):
-        self._page_index = 1 if self.v_start_right.get() else 0
+        self._page_index = 1 if self._start_right_enabled() else 0
+        self.refresh_preview()
+
+    def _on_flip_changed(self):
+        self._sync_flip_visibility()
+        self._page_index = 0
         self.refresh_preview()
 
     def prev_page(self):
@@ -605,14 +641,14 @@ class App(ctk.CTk):
             self.v_info.set(f"生成失败: {exc}")
             return
         self._pages = pages
-        offset = 1 if self.v_start_right.get() else 0
+        offset = 1 if self._start_right_enabled() else 0
         weights = [max(estimate_minutes(p.strokes, gcode), 0.001) for p in pages]
         self._phys_weights = [0.0] * offset + weights
         self._total_minutes = max(sum(self._phys_weights), 0.001)
         total_pages = self._physical_page_count()
         self._page_index = max(0, min(self._page_index, total_pages - 1))
         result = self._physical_page(self._page_index)
-        flip = (self._page_index % 2 == 1)  # 物理偶数页 = 右页，倒放
+        flip = self._flip_enabled() and (self._page_index % 2 == 1)  # 物理偶数页 = 右页，倒放
         self._layout = result
         self._layout_settings = layout
         self._gcode_settings = gcode
@@ -723,7 +759,8 @@ class App(ctk.CTk):
                 ox_left, oy - 6, anchor="sw", text="左页 · 正放", fill="#9ca3af", font=cap_font,
             )
             self.canvas.create_text(
-                ox_left + page_w + gap, oy - 6, anchor="sw", text="右页 · 倒放",
+                ox_left + page_w + gap, oy - 6, anchor="sw",
+                text="右页 · 倒放" if self._flip_enabled() else "右页 · 正放",
                 fill="#9ca3af", font=cap_font,
             )
 
