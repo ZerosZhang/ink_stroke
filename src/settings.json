@@ -1,0 +1,10 @@
+{
+  "area_w": "120",
+  "area_h": "190",
+  "lines": "19",
+  "font_pct": "60",
+  "speed_pct": 80,
+  "jitter_pct": 50,
+  "start_right": false,
+  "port": "COM8"
+}

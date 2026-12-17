@@ -1,0 +1,15 @@
+本软件包含以下第三方数据/代码：
+
+1. 汉字笔画数据 data/medians.json.gz
+   来源：Make Me a Hanzi (https://github.com/skishore/makemeahanzi)
+   原始文件 graphics.txt 中的 medians 字段（已精简为字符 -> 笔画中心线）。
+   授权：Arphic Public License（源自文鼎字体），详见原项目说明。
+
+2. Hershey 单线手写字体 data/scripts.jhf
+   来源：hershey-fonts (https://github.com/kamalmostafa/hershey-fonts)
+   授权：Hershey 字体数据为宽松许可，可自由使用与再分发。
+
+3. pyserial 3.5 (serial/ 目录)
+   来源：https://github.com/pyserial/pyserial
+   授权：BSD-3-Clause，许可见 serial/LICENSE.txt。
+
