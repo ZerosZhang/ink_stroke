@@ -1,0 +1,7 @@
+# 打包输出
+/build/
+
+# 临时文件
+/.temp/
+__pycache__/
+*.pyc
