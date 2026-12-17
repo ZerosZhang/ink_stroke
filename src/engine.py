@@ -100,7 +100,16 @@ class LayoutResult:
 
 
 def layout_text_pages(engine: GlyphEngine, text: str, cfg: LayoutSettings) -> list[LayoutResult]:
-    """把整段文字按书写区域排成多页；每页坐标原点都在第一行基线开头。"""
+    """把整段文字按书写区域排成多页；每页坐标原点都在第一行基线开头。
+
+    单独一行的 ``---`` 强制换页（换页符 \\f 同样有效），即使当前页没写满。
+    """
+    pattern = re.compile(r"(?:^|\r?\n|\f)[ \t]*---[ \t]*(?:\r?\n|\f|$)")
+    while True:
+        new_text = pattern.sub("\f", text, count=1)
+        if new_text == text:
+            break
+        text = new_text
     # 原点 (0,0) 在第一行文字下方的横线开头（第一行基线起点）：
     # X 向右为正，Y 向上为正，行基线在 0, -line_h, -2*line_h ...
     line_h = cfg.line_h
@@ -167,6 +176,13 @@ def layout_text_pages(engine: GlyphEngine, text: str, cfg: LayoutSettings) -> li
         line_drift = 0.0
         x = indent()
 
+    def page_break():
+        nonlocal line_no, baseline, line_drift, x, has_content
+        if not has_content:
+            return
+        finish_page()
+        begin_page(page_no + 1)
+
     def wrap(advance):
         if x > 0 and x + advance > max_w:
             newline()
@@ -210,6 +226,9 @@ def layout_text_pages(engine: GlyphEngine, text: str, cfg: LayoutSettings) -> li
             continue
         if ch == "\n":
             newline()
+            continue
+        if ch == "\f":
+            page_break()
             continue
 
         spacing = 1.0 + rng.uniform(-1, 1) * 0.05 * J if J > 0 else 1.0

@@ -51,6 +51,7 @@ Windows 10/11，Python 3.10。本目录是通过串口控制一台淘宝写字�
 - `send_job` 的 `on_progress/on_done` 目前通过 `self.after(0, ...)` 从串口线程回调 Tk（本环境可用；若出现无响应可改为队列轮询）
 - 字体：只有内置单线楷体（下拉框唯一选项）；手写字体骨架化、系统字体轮廓描边及其数据已移除
 - 手写抖动：`LayoutSettings.jitter`（0~1）控制 `layout_text()` 里按固定种子生成的每字位置/旋转/缩放/字距/基线漂移/笔画微抖；`GcodeSettings.rhythm` 控制每条笔画 F 的轻微变化；两者都由界面“抖动”滑块（`jitter_pct`）设置，界面刷新预览和发送用同一份结果
+- 手动分页：`layout_text_pages()` 先把单独一行的 `---` 预处理成换页符 ``，循环中遇到 `` 调用 `page_break()` 强制结束当前页并开新页（不产生空行）；界面“插入分页”按钮在光标所在行后插入一行 `---`
 - 全角标点在汉字数据中不存在，`engine.PUNCT_FALLBACK` 映射到 Hershey 标点
 - 界面参数是“行数”不是行高：`_read_settings()` 里 `line_h = area_h / lines`；`settings.json` 迁移时旧 `line_h` 会换算成 `lines`
 - `src/settings.json`（打包版在 exe 同目录）自动生成/更新，记录区域宽高、行数（`lines`）、字体占比、速度、抖动强度（jitter_pct）、上次连接端口；删除即恢复默认

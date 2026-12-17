@@ -246,11 +246,18 @@ class App(ctk.CTk):
         ).pack(side=tk.LEFT, padx=(4, 0))
         self._update_jitter_text()
 
+        btn_row = ctk.CTkFrame(layout_frame, fg_color="transparent")
+        btn_row.grid(row=4, column=0, columnspan=4, sticky=tk.W, pady=(8, 0))
         ctk.CTkButton(
-            layout_frame, text="预览刷新", command=self.refresh_preview, width=96, height=32,
+            btn_row, text="预览刷新", command=self.refresh_preview, width=96, height=32,
             corner_radius=6, font=self._font, fg_color="#e8ebf0", hover_color="#d7dbe2",
             text_color=self._c_fg,
-        ).grid(row=4, column=0, columnspan=4, sticky=tk.W, pady=(8, 0))
+        ).pack(side=tk.LEFT)
+        ctk.CTkButton(
+            btn_row, text="插入分页", command=self.insert_page_break, width=96, height=32,
+            corner_radius=6, font=self._font, fg_color="#e8ebf0", hover_color="#d7dbe2",
+            text_color=self._c_fg,
+        ).pack(side=tk.LEFT, padx=(6, 0))
 
         # 机器操作卡片
         conn_frame = self._make_card(left, "机器操作")
@@ -534,6 +541,20 @@ class App(ctk.CTk):
         return layout, gcode
 
     # ---------------- 预览与生成 ----------------
+    def insert_page_break(self):
+        line_no = int(self.txt.index("insert").split(".")[0])
+        lines = self.txt.get("1.0", "end-1c").split("\n")
+        idx = min(line_no - 1, len(lines) - 1)
+        if lines[idx].strip() == "":
+            lines[idx] = "---"
+        else:
+            lines.insert(idx + 1, "---")
+            idx += 1
+        self.txt.delete("1.0", "end")
+        self.txt.insert("1.0", "\n".join(lines))
+        self.txt.mark_set("insert", f"{min(idx + 2, len(lines))}.0")
+        self.refresh_preview()
+
     def _schedule_preview(self, *_):
         if self._refresh_job is not None:
             self.after_cancel(self._refresh_job)
