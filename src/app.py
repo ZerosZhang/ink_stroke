@@ -197,8 +197,8 @@ class App(ctk.CTk):
 
         # 书写区域卡片
         layout_frame = self._make_card(left, "书写区域")
-        self.v_area_w = self._add_spin(layout_frame, 0, 0, "区域宽", 180.0)
-        self.v_area_h = self._add_spin(layout_frame, 0, 1, "区域高", 250.0)
+        self.v_area_w = self._add_spin(layout_frame, 0, 0, "宽 mm", 180.0)
+        self.v_area_h = self._add_spin(layout_frame, 0, 1, "高 mm", 250.0)
         self.v_lines = self._add_spin(layout_frame, 1, 0, "行数", 22, 1)
         self.v_font_pct = self._add_spin(layout_frame, 1, 1, "字高 %", 80.0, 5)
         ctk.CTkLabel(layout_frame, text="字体", font=self._font, text_color=self._c_fg).grid(
@@ -512,13 +512,13 @@ class App(ctk.CTk):
         jitter_pct = self.v_jitter_pct.get()
         if jitter_pct < 0 or jitter_pct > 100:
             raise ValueError("抖动百分比应在 0–100 之间")
-        area_h = num(self.v_area_h, "区域高", 250, 5)
+        area_h = num(self.v_area_h, "高 mm", 250, 5)
         lines_raw = num(self.v_lines, "行数", 25, 1)
         lines = int(round(lines_raw))
         if abs(lines_raw - lines) > 1e-6:
             raise ValueError("“行数”必须是正整数")
         layout = LayoutSettings(
-            area_w=num(self.v_area_w, "区域宽", 180, 5),
+            area_w=num(self.v_area_w, "宽 mm", 180, 5),
             area_h=area_h,
             line_h=area_h / lines,
             font_pct=font_pct,
