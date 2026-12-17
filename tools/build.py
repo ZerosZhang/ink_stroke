@@ -10,6 +10,8 @@ NAME = "写字机上位机"
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if TEMP.exists():
         shutil.rmtree(TEMP)
     try:
