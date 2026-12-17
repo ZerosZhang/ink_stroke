@@ -56,6 +56,7 @@ Windows 10/11，Python 3.10。本目录是通过串口控制一台淘宝写字�
 - 界面参数是“行数”不是行高：`_read_settings()` 里 `line_h = area_h / lines`；`settings.json` 迁移时旧 `line_h` 会换算成 `lines`
 - `src/settings.json`（打包版在 exe 同目录）自动生成/更新，记录区域宽高、行数（`lines`）、字体占比、速度、抖动强度（jitter_pct）、上次连接端口；删除即恢复默认
 - 打包：`tools/build.py` 调 PyInstaller onedir，输出直接放 `build/`（无子目录名），排除 `publish/` 命名；`build/` 需包含 `settings.json`、`NOTICE.txt`
+- GitHub Actions 发布：`.github/workflows/release.yml` 在推送 `v*` 标签或手动发布 Release 时，于 `windows-latest` 上用 build.py 打包并上传 `写字机上位机-windows-x64.zip` 到 Release；发版流程：改版本/提交后 `git tag v1.0.0 && git push origin v1.0.0`（或在 GitHub 网页新建 Release），等 Action 跑完即可下载 zip
 
 ## 数据与许可
 
